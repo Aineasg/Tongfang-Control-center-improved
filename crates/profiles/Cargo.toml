@@ -1,0 +1,12 @@
+[package]
+name = "profiles"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+rgb-devices = { path = "../rgb-devices" }
+kbd-hal = { path = "../kbd-hal" }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true

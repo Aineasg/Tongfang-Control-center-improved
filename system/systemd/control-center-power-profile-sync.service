@@ -1,0 +1,26 @@
+[Unit]
+Description=Mirror control-center's EC fan mode onto the system power-profiles-daemon profile
+# Full reasoning: crates/ec-hal/examples/power_profile_sync.rs
+After=graphical-session.target power-profiles-daemon.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=simple
+# Wait for a logged-in seat. With linger on, the user manager (and this unit)
+# starts at boot, before anyone logs in, and polkit only lets an active
+# session switch power-profiles-daemon. graphical-session.target is not
+# reliable under every compositor, so hold the start until loginctl reports an
+# active session. Returns at once when one already exists.
+ExecStartPre=/bin/sh -c 'until [ "$(loginctl show-user %u -p State --value)" = active ]; do sleep 2; done'
+TimeoutStartSec=infinity
+# Install first (see system/README.md):
+#   cargo build --release --example power_profile_sync -p ec-hal
+#   install -Dm755 target/release/examples/power_profile_sync ~/.local/bin/power_profile_sync
+# A --user unit: it needs the session D-Bus, and powerprofilesctl and the EC
+# debugfs file are reachable without root once hw-perms is installed.
+ExecStart=%h/.local/bin/power_profile_sync
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

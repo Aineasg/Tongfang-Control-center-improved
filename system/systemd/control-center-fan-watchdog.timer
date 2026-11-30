@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the control-center fan-safety watchdog periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=30s
+# One EC read (+ maybe one write) every 2 minutes — nowhere near "spamming"
+# the EC; the GUI's own status poll runs 120x more often (once a second)
+# while it's open.
+
+[Install]
+WantedBy=timers.target

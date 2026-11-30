@@ -1,0 +1,19 @@
+[package]
+name = "app-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+ec-hal = { path = "../ec-hal" }
+power-hal = { path = "../power-hal" }
+gpu-hal = { path = "../gpu-hal" }
+kbd-hal = { path = "../kbd-hal" }
+rgb-devices = { path = "../rgb-devices" }
+battery-hal = { path = "../battery-hal" }
+profiles = { path = "../profiles" }
+anyhow.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+env_logger.workspace = true

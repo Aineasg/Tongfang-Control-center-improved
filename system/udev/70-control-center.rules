@@ -1,0 +1,32 @@
+# =============================================================================
+# 70-control-center.rules
+# =============================================================================
+# The USB/HID devices control-center talks to, for the logged-in user only.
+# Replaces 99-control-center.rules, which made them MODE="0666" (any process
+# of any user could read keystrokes from or reflash them).
+#
+# 70-, NOT 99-: systemd applies the "uaccess" tag in 73-seat-late.rules, so a
+# tag added in any later file is never acted on. logind then gives the active
+# seat's user an ACL on the node and drops it when the session ends.
+#
+# INSTALL:
+#   sudo install -m644 system/udev/70-control-center.rules /etc/udev/rules.d/
+#   sudo rm /etc/udev/rules.d/99-control-center.rules
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# =============================================================================
+ACTION=="remove", GOTO="control_center_end"
+
+# ITE 8291 built-in keyboard RGB controller (Tongfang/AiStone), VID 048d
+# (600b on this laptop; 8291/6004/6006/ce00 on other firmware).
+SUBSYSTEM=="usb", ATTRS{idVendor}=="048d", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", TAG+="uaccess"
+
+# Evision / Redragon K552 V2 keyboard
+SUBSYSTEM=="usb", ATTRS{idVendor}=="320f", ATTRS{idProduct}=="5000", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="320f", TAG+="uaccess"
+
+# Logitech G502 HERO mouse
+SUBSYSTEM=="usb", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c08b", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"
+
+LABEL="control_center_end"

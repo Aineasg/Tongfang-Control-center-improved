@@ -1,0 +1,9 @@
+[package]
+name = "power-hal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+ec-hal = { path = "../ec-hal" }
+log.workspace = true

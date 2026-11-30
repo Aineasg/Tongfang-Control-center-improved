@@ -1,0 +1,18 @@
+[package]
+name = "gui"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "control-center"
+path = "src/main.rs"
+
+[dependencies]
+app-config = { path = "../app-config" }
+app-core = { path = "../app-core" }
+ec-hal = { path = "../ec-hal" }
+gpu-hal = { path = "../gpu-hal" }
+battery-hal = { path = "../battery-hal" }
+eframe.workspace = true
+log.workspace = true
+env_logger.workspace = true

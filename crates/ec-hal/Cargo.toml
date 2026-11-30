@@ -1,0 +1,15 @@
+[package]
+name = "ec-hal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+thiserror.workspace = true
+log.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+# Examples only (ec-hal itself just emits `log::` calls; something has to
+# register a backend for `fan_watchdog` to be useful under a systemd timer).
+env_logger.workspace = true

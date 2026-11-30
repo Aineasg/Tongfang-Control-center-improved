@@ -1,0 +1,10 @@
+[package]
+name = "kbd-hal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+rusb.workspace = true
+log.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,15 @@
+[Unit]
+Description=control-center fan-safety watchdog (one-shot) — reverts a stuck Custom fan curve if the GUI isn't running
+# Full reasoning: crates/ec-hal/examples/fan_watchdog.rs
+# (not wired up as Documentation=: a checkout path containing a space makes
+# systemd log a parse warning on every run)
+
+[Service]
+Type=oneshot
+# Build first: cargo build --release --example fan_watchdog -p ec-hal
+# Runs as root so it always has EC access regardless of whether
+# control-center-hw-perms.service is installed. Root must never exec a file
+# the user can rewrite, so
+# run a root-owned copy: sudo install -m755 -o root -g root
+#   target/release/examples/fan_watchdog /usr/local/sbin/fan_watchdog
+ExecStart=/usr/local/sbin/fan_watchdog

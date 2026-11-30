@@ -1,0 +1,89 @@
+# =============================================================================
+# control-center-hw-perms.service
+# =============================================================================
+# Makes /proc/acpi/call and /sys/kernel/debug/ec/ec0/io accessible to a normal
+# user, so control-center never needs sudo/root at runtime.
+#
+# WHY THIS EXISTS (read this if `cargo run --example status` reports "ec_sys
+# module not loaded" even after `sudo modprobe ec_sys write_support=1`):
+#
+#   /sys/kernel/debug (debugfs) is root-only-traversable by default on most
+#   distros. A non-root process can't even *see* that ec0/io exists, let
+#   alone read it — `std::path::Path::exists()` silently returns `false` on
+#   a permission-denied stat(), so the resulting error message ("module not
+#   loaded") is misleading. The module IS loaded; the file just isn't
+#   reachable yet. This service fixes that after every boot.
+#
+# This is the same deliberate security trade-off the original Python project
+# made: on a single-user laptop, letting the controller run without root
+# outweighs the small risk of any local process being able to issue ACPI
+# calls / read EC state.
+#
+# INSTALL:
+#   sudo cp system/systemd/control-center-hw-perms.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now control-center-hw-perms.service
+#
+# VERIFY:
+#   ls -l /proc/acpi/call /sys/kernel/debug/ec/ec0/io
+#   # both should show crw-rw-rw- (or -rw-rw-rw- for ec0/io)
+#
+# DON'T WANT THIS? Disable it — the EC layer falls back to
+# `sudo tee /proc/acpi/call` for writes (you'll want passwordless sudo for
+# that to be seamless), but there's currently no non-root fallback for
+# *reading* ec0/io — reads will just fail gracefully (fan_status() returns
+# None) until this is set up. Worth automating properly instead of running
+# the whole app as root.
+#
+# ALSO COVERS: /sys/class/powercap/intel-rapl:*/constraint_0_power_limit_uw
+# (the real CPU RAPL MSR, used as a PL1 backup alongside the EC write). This
+# one is root:root 0644 by default — without this fix, `ec-hal` will log a
+# permission warning and skip the RAPL write rather than block on a sudo
+# prompt (see ec-hal's `set_rapl_pl1` for why it deliberately doesn't try
+# `sudo` anymore: it can hang forever with no attached terminal).
+# =============================================================================
+
+[Unit]
+Description=Set non-root permissions on acpi_call + ec_sys for control-center
+After=systemd-modules-load.service
+ConditionPathExists=/proc/acpi/call
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+# /proc/acpi/call: world-writable so acpi_call writes don't need sudo.
+ExecStart=/bin/sh -c "chgrp hwctl /proc/acpi/call && chmod 0660 /proc/acpi/call"
+
+# debugfs is typically root-only-traversable (0700) by default — the parent
+# directories need +x for "others" too, not just the leaf file, or a
+# non-root process can't even stat() it (see WHY THIS EXISTS above).
+ExecStart=/bin/sh -c 'test -d /sys/kernel/debug && chgrp hwctl /sys/kernel/debug && chmod 0750 /sys/kernel/debug || true'
+ExecStart=/bin/sh -c 'test -d /sys/kernel/debug/ec && chgrp hwctl /sys/kernel/debug/ec && chmod 0750 /sys/kernel/debug/ec || true'
+ExecStart=/bin/sh -c 'test -d /sys/kernel/debug/ec/ec0 && chgrp hwctl /sys/kernel/debug/ec/ec0 && chmod 0750 /sys/kernel/debug/ec/ec0 || true'
+ExecStart=/bin/sh -c 'test -f /sys/kernel/debug/ec/ec0/io && chgrp hwctl /sys/kernel/debug/ec/ec0/io && chmod 0660 /sys/kernel/debug/ec/ec0/io || true'
+
+# intel-rapl PL1 sysfs (glob, since the exact domain number can vary by CPU).
+ExecStart=/bin/sh -c 'for f in /sys/class/powercap/intel-rapl:*/constraint_0_power_limit_uw; do test -f "$f" && chgrp hwctl "$f" && chmod 0660 "$f"; done || true'
+
+# Per-core scaling_max_freq — root:root 0644 by default. Used by
+# power_profile_sync's battery mode to hard-cap CPU frequency (see that
+# file's module docs); without this it logs a permission error per core and
+# leaves the cores uncapped rather than blocking on a sudo prompt.
+ExecStart=/bin/sh -c 'for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq; do test -f "$f" && chgrp hwctl "$f" && chmod 0660 "$f"; done || true'
+
+# PCIe ASPM policy + HD-audio codec idle power-save timeout — both
+# root:root 0644 by default. Also used by power_profile_sync's battery
+# mode. WiFi powersave is set separately, via `nmcli` (NetworkManager
+# already permits the active session user, no root needed for that one).
+ExecStart=/bin/sh -c 'test -f /sys/module/pcie_aspm/parameters/policy && chgrp hwctl /sys/module/pcie_aspm/parameters/policy && chmod 0660 /sys/module/pcie_aspm/parameters/policy || true'
+ExecStart=/bin/sh -c 'test -f /sys/module/snd_hda_intel/parameters/power_save && chgrp hwctl /sys/module/snd_hda_intel/parameters/power_save && chmod 0660 /sys/module/snd_hda_intel/parameters/power_save || true'
+
+# Per-core online/offline switch — root:root 0644 by default. Used by
+# power_profile_sync's battery mode to take some P-cores/E-cores fully
+# offline (not just frequency-capped) for extra power savings; without
+# this it logs a permission error per core and leaves them all online.
+ExecStart=/bin/sh -c 'for f in /sys/devices/system/cpu/cpu*/online; do test -f "$f" && chgrp hwctl "$f" && chmod 0660 "$f"; done || true'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[package]
+name = "cli"
+version.workspace = true
+edition.workspace = true
+
+# One-shot JSON front end for desktop shells and status bars. No NVML and no HID
+# peripherals: a status poll must not wake the dGPU or touch other devices.
+[[bin]]
+name = "control-center-cli"
+path = "src/main.rs"
+
+[dependencies]
+app-config = { path = "../app-config" }
+ec-hal = { path = "../ec-hal" }
+kbd-hal = { path = "../kbd-hal" }
+serde_json.workspace = true
+log.workspace = true

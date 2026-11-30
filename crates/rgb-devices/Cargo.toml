@@ -1,0 +1,8 @@
+[package]
+name = "rgb-devices"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hidapi.workspace = true
+log.workspace = true

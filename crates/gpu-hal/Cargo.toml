@@ -1,0 +1,9 @@
+[package]
+name = "gpu-hal"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+app-config = { path = "../app-config" }
+nvml-wrapper.workspace = true
+log.workspace = true
